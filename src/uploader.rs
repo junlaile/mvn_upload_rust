@@ -84,6 +84,20 @@ impl Nexus3Uploader {
     ) -> UploadResult {
         let component_id = format!("{}:{}:{}", group_id, artifact_id, version);
 
+        // Skip snapshot repository uploads as Nexus3 doesn't support REST API uploads to snapshots
+        if repository.contains("snapshots") {
+            warn!("Skipping component {} - Nexus3 does not support REST API uploads to snapshot repositories", component_id);
+            return UploadResult {
+                success: true,
+                message: "Skipped - snapshot uploads not supported via REST API".to_string(),
+                component_id,
+                repository: repository.to_string(),
+                skipped: true,
+                warning: true,
+                should_stop: false,
+            };
+        }
+
         // Check if component already exists (only for releases repository)
         if repository.contains("releases") {
             if let Ok(exists) = self.check_component_exists(
@@ -283,7 +297,7 @@ impl Nexus3Uploader {
             repository: repository.to_string(),
             skipped: false,
             warning: false,
-            should_stop: true, // Stop further uploads after repeated failures
+            should_stop: false, // Continue with next component after repeated failures
         }
     }
 

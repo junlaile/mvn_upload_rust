@@ -97,7 +97,13 @@ impl MavenRepositoryScanner {
             .filter(|c| !(c.is_numeric() || *c == '.' || c.is_alphabetic() || *c == '-'))
             .collect();
 
-        let is_version = has_dot && all_valid_chars;
+              // Maven versions can have various formats:
+        // - 1.0.0 (numeric with dots)
+        // - 1.0.0-RELEASE (with dash)
+        // - 1.0.0.Final (with letters after dots)
+        // - 39 (pure numeric version)
+        // - 4.1.117.Final (our case)
+        let is_version = (has_dot || version_name.chars().all(|c| c.is_numeric())) && all_valid_chars;
 
         debug!("Checking if '{}' is a version directory: name='{}', has_dot={}, has_dash={}, all_valid_chars={}, invalid_chars={:?}, is_version={}",
                path.display(), version_name, has_dot, has_dash, all_valid_chars, invalid_chars, is_version);

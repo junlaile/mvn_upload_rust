@@ -6,7 +6,7 @@ mod progress;
 use anyhow::Result;
 use clap::{Arg, Command};
 use std::path::Path;
-use tracing::{error, info, Level};
+use tracing::{info, Level};
 use tracing_subscriber;
 
 use config::load_config;
@@ -205,14 +205,6 @@ async fn main() -> Result<()> {
             ).await;
 
             progress_tracker.add_result(result);
-
-            // If upload failed and should_stop is true, break
-            if let Some(last_result) = progress_tracker.failed_results.last() {
-                if last_result.should_stop {
-                    error!("Stopping upload process due to repeated failures.");
-                    break;
-                }
-            }
         } else {
             // Cannot determine target repository
             let result = uploader::UploadResult {
@@ -247,10 +239,7 @@ fn determine_target_repository(version: &str, repository_type: &str) -> Option<S
         "snapshots" => Some("maven-snapshots".to_string()),
         "auto" => {
             let version_lower = version.to_lowercase();
-            if version_lower.contains("snapshot") ||
-               version_lower.contains("alpha") ||
-               version_lower.contains("beta") ||
-               version_lower.contains("rc") {
+            if version_lower.contains("snapshot") {
                 Some("maven-snapshots".to_string())
             } else {
                 Some("maven-releases".to_string())
